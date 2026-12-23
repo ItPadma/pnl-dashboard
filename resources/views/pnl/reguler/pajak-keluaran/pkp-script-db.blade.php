@@ -169,8 +169,8 @@
                     name: 'alamat_sistem'
                 },
                 {
-                    data: 'type_pajak',
-                    name: 'type_pajak'
+                    data: 'tipe_ppn',
+                    name: 'tipe_ppn'
                 },
                 {
                     data: 'nama_sesuai_npwp',

@@ -252,6 +252,11 @@ class RegulerController extends Controller
                     $allRecords = collect(); // Empty collection if no invoices found
                 }
 
+                // An invoice can mix PPN and NON-PPN products, so list every value
+                $tipePpnByInvoice = $allRecords->groupBy('no_invoice')->map(
+                    fn ($items) => $items->pluck('tipe_ppn')->filter()->unique()->sortDesc()->implode(', '),
+                );
+
                 // Group by invoice
                 $groupedData = [];
                 foreach ($allRecords as $record) {
@@ -268,7 +273,7 @@ class RegulerController extends Controller
                             'no_do' => $record->no_do,
                             'tgl_faktur_pajak' => $record->tgl_faktur_pajak,
                             'alamat_sistem' => $record->alamat_sistem,
-                            'type_pajak' => $record->type_pajak,
+                            'tipe_ppn' => $tipePpnByInvoice[$invoiceKey],
                             'nama_sesuai_npwp' => $record->nama_sesuai_npwp,
                             'alamat_npwp_lengkap' => $record->alamat_npwp_lengkap,
                             'no_telepon' => $record->no_telepon,
@@ -1565,10 +1570,9 @@ class RegulerController extends Controller
 
                     continue;
                 }
-                // "Type Pajak" means tipe_ppn, as in resolveSortableColumn().
                 // Prefix match, because "%PPN%" would also match NON-PPN.
                 if (
-                    $columnName === 'type_pajak' &&
+                    $columnName === 'tipe_ppn' &&
                     ! empty($column['search']['value'])
                 ) {
                     $dbquery->where(

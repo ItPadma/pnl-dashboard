@@ -13,6 +13,7 @@ use App\Imports\PajakMasukanCoretaxImport;
 use App\Models\PajakKeluaranDetail;
 use App\Models\PajakMasukanCoretax;
 use App\Models\PajakMasukanDetail;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -106,7 +107,7 @@ describe('pajak keluaran sorting and filtering', function () {
 
     it('filters Type Pajak on tipe_ppn without mixing PPN and NON-PPN', function (string $value, array $expected) {
         // When / Then: only invoices whose tipe_ppn starts with the value match
-        expect(invoicesMatchingColumnFilter('type_pajak', $value))->toBe($expected);
+        expect(invoicesMatchingColumnFilter('tipe_ppn', $value))->toBe($expected);
     })->with([
         'PPN' => ['PPN', ['INV-CASH']],
         'NON-PPN' => ['NON-PPN', ['INV-CREDIT']],
@@ -118,6 +119,52 @@ describe('pajak keluaran sorting and filtering', function () {
         // When / Then: no SQL error and no filtering
         expect(invoicesMatchingColumnFilter($column, 'x'))->toBe(['INV-CASH', 'INV-CREDIT']);
     })->with(['tipe_jual', 'status_fp', 'jenis']);
+});
+
+describe('Type Pajak column on the pajak keluaran screens', function () {
+    it('is bound to tipe_ppn in all nine tabs of both screens', function (string $pattern) {
+        // Given: the table script of every tab
+        $scripts = array_filter(
+            array_map(file_get_contents(...), glob(resource_path("views/pnl/reguler/pajak-keluaran/{$pattern}"))),
+            fn (string $script) => str_contains($script, "data: 'alamat_npwp_lengkap'"),
+        );
+
+        // Then: none of them still shows type_pajak, which is always 0
+        expect($scripts)->toHaveCount(9);
+        foreach ($scripts as $script) {
+            expect($script)->toContain("data: 'tipe_ppn'")->not->toContain("'type_pajak'");
+        }
+    })->with(['*-script.blade.php', '*-script-db.blade.php']);
+
+    it('lists every tipe_ppn of an invoice on the grouped screen', function (array $products, string $expected) {
+        /** @var \Tests\TestCase $this */
+
+        // Given: one invoice with a product per tipe_ppn value
+        $this->artisan('migrate', ['--path' => [
+            'database/migrations/2025_05_06_045100_create_master_pkps_table.php',
+            'database/migrations/2026_02_12_000001_add_is_active_to_master_pkp_table.php',
+        ]])->assertSuccessful();
+        foreach ($products as $tipePpn) {
+            DB::table('pajak_keluaran_details')->insert(['no_invoice' => 'INV-1', 'tipe_ppn' => $tipePpn]);
+        }
+        $this->withoutMiddleware()->actingAs(new User(['name' => 'Tester', 'depo' => 'all']));
+
+        // When: the grouped table data is requested
+        $response = $this->postJson(route('pnl.reguler.pajak-keluaran-db.dtdata'), [
+            'draw' => 1, 'start' => 0, 'length' => 10, 'grouped' => true,
+        ]);
+
+        // Then: the invoice row shows each value once
+        $response->assertOk()
+            ->assertJsonCount(1, 'aaData')
+            ->assertJsonPath('aaData.0.tipe_ppn', $expected);
+    })->with([
+        'PPN only' => [['PPN', 'PPN'], 'PPN'],
+        'NON-PPN only' => [['NON-PPN'], 'NON-PPN'],
+        'mixed' => [['PPN', 'NON-PPN', 'PPN'], 'PPN, NON-PPN'],
+        'mixed, other order' => [['NON-PPN', 'PPN'], 'PPN, NON-PPN'],
+        'missing value' => [[null], ''],
+    ]);
 });
 
 describe('pajak keluaran status column', function () {

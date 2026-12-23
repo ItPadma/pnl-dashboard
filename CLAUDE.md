@@ -73,6 +73,8 @@ Row lifecycle: `is_checked` (user selected it) then `is_downloaded` (set by the 
 
 Each tab has its own near-identical script partial, so a table change usually means editing nine partials per screen. Both screens are gated by the `reguler-pajak-keluaran` slug.
 
+The "Type Pajak" column shows `tipe_ppn`. The similarly named `type_pajak` column is always 0. On the grouped screen an invoice can hold both values (`PPN, NON-PPN`).
+
 ### Nett invoice
 `NettInvoiceController::processNett` offsets retur invoices (oldest first) against NPKP invoices. `nett_invoice_headers` holds the NPKP side, `nett_invoice_details` the retur side, and `nett_invoice_histories` each pairing. A partly used retur keeps its `remaining_value` and can be reused; 0 means fully used. The reporting month comes from the end date of the period: day 15 or earlier counts as the previous month. An NPKP invoice can be netted once per reporting month.
 
