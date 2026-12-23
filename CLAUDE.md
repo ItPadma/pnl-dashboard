@@ -79,12 +79,19 @@ The "Type Pajak" column shows `tipe_ppn`. The similarly named `type_pajak` colum
 `NettInvoiceController::processNett` offsets retur invoices (oldest first) against NPKP invoices. `nett_invoice_headers` holds the NPKP side, `nett_invoice_details` the retur side, and `nett_invoice_histories` each pairing. A partly used retur keeps its `remaining_value` and can be reused; 0 means fully used. The reporting month comes from the end date of the period: day 15 or earlier counts as the previous month. An NPKP invoice can be netted once per reporting month.
 
 ### Getting data in
-- `PajakKeluaranDetailJob` (scheduled daily at 05:00) is the only sync wired up in PHP. It passes `DB::select` rows (`stdClass`) to `create()`, which throws a `TypeError` that the job catches and only logs, so check the logs before assuming it works.
+- `PajakKeluaranDetailJob` (scheduled daily at 05:00) is the only pajak keluaran sync wired up in PHP. It passes `DB::select` rows (`stdClass`) to `create()`, which throws a `TypeError` that the job catches and only logs, so check the logs before assuming it works.
 - `PajakKeluaranDetail::getFromLive()` has no callers.
 - The set-based procedures in `database/stored_pocedures/` (sic) are not called from PHP. See the README there.
 
+### Pajak masukan
+`pajak_masukan_detail` holds one row per purchased product, copied from Bosnet by `SyncPajakMasukanJob` (daily at 05:30 for the last three months, or with the button on the page). Unlike pajak keluaran, the tab (`kategori`) is stored: `PembelianRowMapper` decides it during the sync, so a rule change needs a new sync.
+
+- PO -> receipt -> AP invoice; the faktur number exists only on the AP invoice (`BOS_AP_FApInvoice.szFakturPajakId`). A receipt without an AP invoice goes to `belum_faktur`.
+- The job copies ten days and queues itself for the next ten. New rows have no `tgl_acuan` until the copy is complete, so every query for users must start from `PajakMasukanDetail::terbit()` (`PembelianFilter` does).
+- `pajak_masukan_coretax` is not compared with these rows yet.
+
 ### Access control: three separate layers
-1. **Login**: `AuthnCheck` restores the session from the `auth_token` JWT cookie. It is applied per route, not globally, and some data endpoints rely on `menu.access` alone.
+1. **Login**: `AuthnCheck` restores the session from the `auth_token` JWT cookie. It is applied per route, not globally. It also replaces the session on every request, so endpoints that a page calls in parallel must rely on `menu.access` alone; with `AuthnCheck` they fail with 419.
 2. **Menu**: `menu.access:<slug>` only requires READ. Write actions must also check `canAccessMenu($slug, AccessGroup::LEVEL_READ_WRITE)` in the controller, and in Blade to hide buttons. The level is the highest across the user's active groups, using the per-user custom level if set. `role = 'superuser'` bypasses groups.
 3. **Depo**: `users.depo` holds pipe-delimited codes or `all`, but `pajak_keluaran_details.depo` holds names. Translate with `MasterDataCacheService::getDepoNamesByCodes()`, and scope every new query on this table (see `buildScopedPajakKeluaranQuery`, `applyDepoFilterWithAccessGuard`).
 
