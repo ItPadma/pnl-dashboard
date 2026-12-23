@@ -4,6 +4,18 @@
 
 @section('style')
     <link rel="stylesheet" href="{{ asset('assets/css/daterangepicker.css') }}">
+    <style>
+        .tabel-pembelian th,
+        .tabel-pembelian td {
+            white-space: nowrap;
+        }
+
+        /* The theme shrinks the empty search field of select2, which hides its placeholder */
+        .select2-search--inline:only-child,
+        .select2-search--inline:only-child .select2-search__field {
+            width: 100% !important;
+        }
+    </style>
 @endsection
 
 @section('content')
@@ -13,7 +25,7 @@
                 <h3 class="fw-bold mb-3">Pajak Masukan</h3>
                 <ul class="breadcrumbs mb-3">
                     <li class="nav-home">
-                        <a href="#">
+                        <a href="/">
                             <i class="icon-home"></i>
                         </a>
                     </li>
@@ -31,131 +43,80 @@
                     </li>
                 </ul>
             </div>
+
             <div class="row">
-                <div class="col-md-4">
-                    <div class="form-group form-group-default">
-                        <label>BRAND</label>
-                        <select class="form-select" id="filter_brand">
-                            <option value="all">--ALL--</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="form-group form-group-default">
-                        <label>DEPO</label>
-                        <select class="form-select" id="filter_depo">
-                            <option value="all">--ALL--</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="form-group form-group-default">
-                        <label>PERIODE</label>
-                        <div class="input-group">
-                            <input type="text" class="form-control" name="filter_periode" id="filter_periode"
-                                placeholder="Pilih Periode" aria-label="Pilih Periode" value="01/01/2024 - 02/01/2024" />
+                @foreach (['pt' => 'PT', 'brand' => 'BRAND', 'depo' => 'DEPO'] as $filter => $label)
+                    <div class="col-md-3 col-sm-12">
+                        <div class="form-group form-group-default">
+                            <label for="filter_{{ $filter }}">{{ $label }}</label>
+                            <select class="form-select filter-pilihan" id="filter_{{ $filter }}" multiple></select>
                         </div>
                     </div>
-                </div>
-                <div class="row">
-                    <div class="col-md-12">
-                        <button class="btn btn-sm btn-info float-end"><i class="fas fa-check"></i> filter</button>
+                @endforeach
+                <div class="col-md-3 col-sm-12">
+                    <div class="form-group form-group-default">
+                        <label for="filter_periode">PERIODE</label>
+                        <input type="text" class="form-control" id="filter_periode" autocomplete="off"
+                            value="{{ now()->startOfMonth()->format('d/m/Y') }} - {{ now()->format('d/m/Y') }}">
                     </div>
                 </div>
-                <div class="row">
-                    <div class="col-md-12">
-                        <ul class="nav nav-tabs" role="tablist">
-                            <li class="nav-item" role="presentation">
-                                <a class="nav-link active" id="simple-tab-0" data-bs-toggle="tab" href="#tabpanel-pkp"
-                                    role="tab" aria-controls="tabpanel-pkp" aria-selected="true">PKP</a>
-                            </li>
-                            <li class="nav-item" role="presentation">
-                                <a class="nav-link" id="simple-tab-1" data-bs-toggle="tab" href="#tabpanel-nonpkp"
-                                    role="tab" aria-controls="tabpanel-nonpkp" aria-selected="false">Non-PKP</a>
-                            </li>
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                <small class="text-muted">
+                    Periode memakai tanggal faktur, atau tanggal terima barang untuk Belum Ada Faktur.<br>
+                    Data Bosnet terakhir ditarik: <span id="terakhir-ditarik">memuat...</span>
+                </small>
+                <div class="d-flex flex-wrap gap-2">
+                    @if ($bolehTarik)
+                        <button type="button" class="btn btn-sm btn-secondary" id="btn-sync"
+                            title="Menarik ulang data periode yang dipilih, paling lama 6 bulan">
+                            <i class="fas fa-sync-alt"></i> Tarik dari Bosnet
+                        </button>
+                    @endif
+                    <div class="dropdown">
+                        <button type="button" class="btn btn-sm btn-success dropdown-toggle" id="btn-export"
+                            data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-file-excel"></i> <span>Export Excel</span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="btn-export">
+                            <li><button type="button" class="dropdown-item" data-export="tab">Tab yang dibuka</button></li>
+                            <li><button type="button" class="dropdown-item" data-export="all">Semua tab</button></li>
                         </ul>
-                        <div class="tab-content pt-5" id="tab-content">
-                            <div class="tab-pane active" id="tabpanel-pkp" role="tabpanel" aria-labelledby="tabpanel-pkp">
-                                <table class="table table-striped table-bordered table-hover" id="table-pkp">
-                                    <thead>
-                                        <th>NO INVOICE</th>
-                                        <th>NO DO</th>
-                                        <th>KODE PRODUK</th>
-                                        <th>QTY (PCS)</th>
-                                        <th>HARGA SATUAN</th>
-                                        <th>DISC</th>
-                                        <th>HARGA TOTAL</th>
-                                        <th>DPP</th>
-                                        <th>PPN 11%</th>
-                                        <th>TGL FAKTUR PAJAK</th>
-                                        <th>DEPO</th>
-                                        <th>AREA</th>
-                                        <th>NAMA PRODUK</th>
-                                        <th>NPWP CUSTOMER</th>
-                                        <th>CUSTOMER ID</th>
-                                        <th>NAMA CUSTOMER</th>
-                                        <th>ALAMAT</th>
-                                        <th>TYPE PAJAK</th>
-                                        <th>SATUAN</th>
-                                        <th>NAMA SESUAI NPWP</th>
-                                        <th>ALAMAT NPWP</th>
-                                        <th>NO TELEPON</th>
-                                        <th>NO FP</th>
-                                        <th>BRAND</th>
-                                        <th>TYPE JUAL</th>
-                                        <th>KODE JENIS FP</th>
-                                        <th>STATUS FP</th>
-                                        <th>NIK</th>
-                                        <th>DPP LAIN</th>
-                                        <th>ID TKU PEMBELI</th>
-                                        <th>JENIS</th>
-                                    </thead>
-                                    <tbody>
-                                    </tbody>
-                                </table>
-                            </div>
-                            <div class="tab-pane" id="tabpanel-nonpkp" role="tabpanel" aria-labelledby="tabpanel-nonpkp">
-                                <table class="table table-striped table-bordered table-hover" id="table-nonpkp">
-                                    <thead>
-                                        <th>NO INVOICE</th>
-                                        <th>NO DO</th>
-                                        <th>KODE PRODUK</th>
-                                        <th>QTY (PCS)</th>
-                                        <th>HARGA SATUAN</th>
-                                        <th>DISC</th>
-                                        <th>HARGA TOTAL</th>
-                                        <th>DPP</th>
-                                        <th>PPN 11%</th>
-                                        <th>TGL FAKTUR PAJAK</th>
-                                        <th>DEPO</th>
-                                        <th>AREA</th>
-                                        <th>NAMA PRODUK</th>
-                                        <th>NPWP CUSTOMER</th>
-                                        <th>CUSTOMER ID</th>
-                                        <th>NAMA CUSTOMER</th>
-                                        <th>ALAMAT</th>
-                                        <th>TYPE PAJAK</th>
-                                        <th>SATUAN</th>
-                                        <th>NAMA SESUAI NPWP</th>
-                                        <th>ALAMAT NPWP</th>
-                                        <th>NO TELEPON</th>
-                                        <th>NO FP</th>
-                                        <th>BRAND</th>
-                                        <th>TYPE JUAL</th>
-                                        <th>KODE JENIS FP</th>
-                                        <th>STATUS FP</th>
-                                        <th>NIK</th>
-                                        <th>DPP LAIN</th>
-                                        <th>ID TKU PEMBELI</th>
-                                        <th>JENIS</th>
-                                    </thead>
-                                    <tbody>
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
                     </div>
+                    <button type="button" class="btn btn-sm btn-primary" id="btn-apply-filter">
+                        <i class="fas fa-check"></i> Filter
+                    </button>
                 </div>
+            </div>
+
+            <ul class="nav nav-tabs" role="tablist">
+                @foreach ($kategori as $kode => $label)
+                    <li class="nav-item" role="presentation">
+                        <a class="nav-link @if ($loop->first) active @endif" id="tab-{{ $kode }}"
+                            data-bs-toggle="tab" data-kategori="{{ $kode }}" href="#panel-{{ $kode }}" role="tab"
+                            aria-controls="panel-{{ $kode }}" aria-selected="{{ $loop->first ? 'true' : 'false' }}">
+                            {{ $label }} <span class="badge bg-secondary" id="jumlah-{{ $kode }}">-</span>
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+            <div class="tab-content pt-3">
+                @foreach ($kategori as $kode => $label)
+                    <div class="tab-pane @if ($loop->first) active @endif" id="panel-{{ $kode }}"
+                        role="tabpanel" aria-labelledby="tab-{{ $kode }}">
+                        <table class="table table-striped table-bordered table-hover tabel-pembelian w-100"
+                            id="table-{{ $kode }}">
+                            <thead>
+                                <tr>
+                                    @foreach ($kolom as $judul)
+                                        <th>{{ $judul }}</th>
+                                    @endforeach
+                                </tr>
+                            </thead>
+                        </table>
+                    </div>
+                @endforeach
             </div>
         </div>
     </div>
@@ -164,56 +125,5 @@
 @section('script')
     <script src="{{ asset('assets/js/plugin/moment/moment.min.js') }}"></script>
     <script src="{{ asset('assets/js/plugin/daterangepicker/daterangepicker.min.js') }}"></script>
-    <script>
-        // Destroy existing DataTable instance if exists
-        if ($.fn.DataTable.isDataTable('#table-pkp')) {
-            $('#table-pkp').DataTable().destroy();
-        }
-        if ($.fn.DataTable.isDataTable('#table-nonpkp')) {
-            $('#table-nonpkp').DataTable().destroy();
-        }
-
-        // Initialize new DataTable
-        $('#table-pkp').DataTable({
-            "pageLength": 50,
-            "ordering": false,
-            "info": false,
-            "paging": true,
-            "autoWidth": false,
-            "responsive": false,
-            "scrollX": true,
-            "language": {
-                "emptyTable": "Tidak ada data yang tersedia",
-                "zeroRecords": "Tidak ada data yang ditemukan",
-                "infoEmpty": "",
-                "infoFiltered": ""
-            },
-        });
-        $('#table-nonpkp').DataTable({
-            "pageLength": 50,
-            "searching": false,
-            "info": false,
-            "paging": true,
-            "autoWidth": false,
-            "responsive": false,
-            "scrollX": true,
-            "language": {
-                "emptyTable": "Tidak ada data yang tersedia",
-                "zeroRecords": "Tidak ada data yang ditemukan",
-                "infoEmpty": "",
-                "infoFiltered": ""
-            }
-        });
-
-        $(function() {
-            $('input[name="filter_periode"]').daterangepicker({
-                opens: 'left',
-                minDate: moment('2024-01-01'),
-            }, function(start, end, label) {
-                console.log("A new date selection was made: " + start.format('YYYY-MM-DD') +
-                    ' to ' + end
-                    .format('YYYY-MM-DD'));
-            });
-        });
-    </script>
+    @include('pnl.reguler.pajak-masukan.script')
 @endsection

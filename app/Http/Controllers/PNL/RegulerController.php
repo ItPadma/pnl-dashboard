@@ -87,11 +87,6 @@ class RegulerController extends Controller
         return view('pnl.reguler.pajak-keluaran.index_db');
     }
 
-    public function pmIndex()
-    {
-        return view('pnl.reguler.pajak-masukan.index');
-    }
-
     public function pmUploadCsvIndex()
     {
         return view('pnl.reguler.pajak-masukan.upload');

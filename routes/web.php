@@ -4,6 +4,7 @@ use App\Http\Controllers\PNL\DashboardController;
 use App\Http\Controllers\PNL\MasterDataController;
 use App\Http\Controllers\PNL\NettInvoiceController;
 use App\Http\Controllers\PNL\NonRegulerController;
+use App\Http\Controllers\PNL\PajakMasukanController;
 use App\Http\Controllers\PNL\RegulerController;
 use App\Http\Controllers\User\AuthController;
 use App\Http\Controllers\Utilities\MailSenderController;
@@ -43,17 +44,26 @@ Route::controller(RegulerController::class)->group(function () {
         Route::post('/pnl/reguler/pajak-keluaran/available-dates', 'getAvailableDates')->name('pnl.reguler.pajak-keluaran.available-dates');
     });
 
-    // Pajak Masukan
-    Route::middleware('menu.access:reguler-pajak-masukan')->group(function () {
-        Route::get('/pnl/reguler/pajak-masukan', 'pmIndex')->name('pnl.reguler.pajak-masukan.index')->middleware([AuthnCheck::class]);
-    });
-
     // Upload CSV
     Route::middleware('menu.access:reguler-upload-csv')->group(function () {
         Route::get('/pnl/reguler/uploadcsv', 'pmUploadCsvIndex')->name('pnl.reguler.pajak-masukan.uploadcsv')->middleware([AuthnCheck::class]);
         Route::post('/pnl/reguler/uploadcsv', 'uploadPMCoretax')->name('pnl.reguler.pajak-masukan.uploadcsv.process');
     });
 });
+
+Route::controller(PajakMasukanController::class)
+    ->middleware('menu.access:reguler-pajak-masukan')
+    ->prefix('/pnl/reguler/pajak-masukan')
+    ->name('pnl.reguler.pajak-masukan.')
+    ->group(function () {
+        // AuthnCheck replaces the session, so requests sent in parallel must not use it
+        Route::get('/', 'index')->name('index')->middleware([AuthnCheck::class]);
+        Route::post('/data', 'data')->name('data');
+        Route::post('/count', 'count')->name('count');
+        Route::post('/options', 'options')->name('options');
+        Route::post('/sync', 'sync')->middleware('throttle:6,1')->name('sync');
+        Route::get('/export', 'export')->name('export');
+    });
 
 Route::controller(NettInvoiceController::class)->group(function () {
     Route::middleware('menu.access:reguler-nett-invoice')->group(function () {
