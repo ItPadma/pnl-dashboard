@@ -1542,11 +1542,10 @@ class RegulerController extends Controller
             'brand',
             'depo',
             'area',
-            'tipe_jual',
+            'type_jual',
             'kode_jenis_fp',
-            'status_fp',
+            'fp_normal_pengganti',
             'id_tku_pembeli',
-            'jenis',
             'barang_jasa',
         ];
 
@@ -1562,6 +1561,20 @@ class RegulerController extends Controller
                     $this->applyNonStandarReasonFilter(
                         $dbquery,
                         $column['search']['value'],
+                    );
+
+                    continue;
+                }
+                // "Type Pajak" means tipe_ppn, as in resolveSortableColumn().
+                // Prefix match, because "%PPN%" would also match NON-PPN.
+                if (
+                    $columnName === 'type_pajak' &&
+                    ! empty($column['search']['value'])
+                ) {
+                    $dbquery->where(
+                        'tipe_ppn',
+                        'like',
+                        "{$column['search']['value']}%",
                     );
 
                     continue;
@@ -2128,7 +2141,6 @@ class RegulerController extends Controller
             'brand',
             'depo',
             'area',
-            'tipe_jual',
             'type_jual',
             'kode_jenis_fp',
             'fp_normal_pengganti',
@@ -2149,10 +2161,6 @@ class RegulerController extends Controller
 
         if ($columnName === 'type_pajak') {
             return 'tipe_ppn';
-        }
-
-        if ($columnName === 'type_jual') {
-            return 'tipe_jual';
         }
 
         return $columnName;

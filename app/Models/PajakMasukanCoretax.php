@@ -11,6 +11,7 @@ class PajakMasukanCoretax extends Model
     protected $fillable = [
         'npwp_penjual',
         'nama_penjual',
+        'kode_transaksi',
         'nomor_faktur_pajak',
         'tanggal_faktur_pajak',
         'masa_pajak',
@@ -26,6 +27,6 @@ class PajakMasukanCoretax extends Model
         'nomor_sp2d',
         'valid',
         'dilaporkan',
-        'dilaporkan_oleh_penjual'
+        'dilaporkan_oleh_penjual',
     ];
 }
